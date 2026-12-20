@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML → APK مستقیم</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh; padding: 20px; color: #333;
+}
+.container {
+    max-width: 1000px; margin: 0 auto; background: white;
+    border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden;
+}
+header {
+    background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+    color: white; padding: 30px; text-align: center;
+}
+header h1 { font-size: 26px; margin-bottom: 8px; }
+header p { opacity: 0.85; font-size: 14px; }
+.content { padding: 30px; }
+.section-title {
+    font-size: 17px; font-weight: bold; margin: 25px 0 15px;
+    color: #2d3748; display: flex; align-items: center; gap: 10px;
+}
+.section-title::before {
+    content: ''; width: 4px; height: 20px;
+    background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 2px;
+}
+.upload-zone {
+    border: 2px dashed #cbd5e0; border-radius: 12px; padding: 40px 20px;
+    text-align: center; cursor: pointer; transition: all 0.3s;
+    background: #f7fafc; margin-bottom: 15px;
+}
+.upload-zone:hover, .upload-zone.dragover {
+    border-color: #667eea; background: #edf2f7;
+}
+.upload-zone.active {
+    border-color: #48bb78; background: #f0fff4;
+}
+.upload-zone .icon { font-size: 48px; margin-bottom: 10px; }
+.upload-zone .hint { color: #718096; font-size: 14px; }
+.file-info {
+    display: none; background: #f0fff4; border: 1px solid #9ae6b4;
+    border-radius: 8px; padding: 12px 15px; margin-bottom: 15px;
+    color: #22543d; font-size: 14px;
+}
+.file-info.active { display: block; }
+.grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px; margin-bottom: 20px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; color: #4a5568; font-weight: 600; }
+.field input, .field select {
+    padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+    font-size: 14px; font-family: inherit; transition: border 0.2s;
+    direction: ltr; text-align: left;
+}
+.field input:focus, .field select:focus {
+    outline: none; border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+}
+.field input[type="password"] { font-family: 'Courier New', monospace; }
+.btn {
+    padding: 14px 28px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: bold; cursor: pointer;
+    font-family: inherit; transition: all 0.3s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary {
+    background: linear-gradient(135deg, #48bb78, #38a169);
+    color: white; width: 100%; padding: 18px; font-size: 17px;
+    box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);
+}
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(72, 187, 120, 0.5);
+}
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.btn-secondary {
+    background: #edf2f7; color: #4a5568; padding: 8px 16px;
+    font-size: 13px; width: 100%; margin-bottom: 15px;
+}
+.btn-secondary:hover { background: #e2e8f0; }
+.divider { height: 1px; background: #e2e8f0; margin: 25px 0; }
+textarea#htmlTextarea {
+    width: 100%; min-height: 150px; padding: 12px;
+    border: 1px solid #e2e8f0; border-radius: 8px;
+    font-family: 'Courier New', monospace; font-size: 13px;
+    direction: ltr; text-align: left; resize: vertical;
+    margin-bottom: 15px; display: none;
+}
+textarea#htmlTextarea:focus {
+    outline: none; border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+}
+.note {
+    background: #ebf8ff; border-right: 4px solid #4299e1;
+    padding: 14px 16px; border-radius: 8px; font-size: 13px;
+    color: #2c5282; margin-bottom: 15px; line-height: 1.8;
+}
+.note a { color: #2b6cb0; font-weight: bold; text-decoration: none; }
+.note a:hover { text-decoration: underline; }
+.note code {
+    background: #bee3f8; padding: 2px 6px; border-radius: 4px;
+    font-family: 'Courier New', monospace; font-size: 12px;
+}
+.progress {
+    display: none; margin-top: 20px; padding: 20px;
+    background: #f7fafc; border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+.progress.active { display: block; }
+.progress-step {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 0; font-size: 14px; color: #4a5568;
+}
+.progress-step .icon {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+    background: #e2e8f0;
+}
+.progress-step.running .icon {
+    background: #4299e1; color: white;
+    animation: pulse 1.5s infinite;
+}
+.progress-step.done .icon { background: #48bb78; color: white; }
+.progress-step.error .icon { background: #f56565; color: white; }
+.progress-step.running { color: #2b6cb0; font-weight: 600; }
+.progress-step.done { color: #22543d; }
+.progress-step.error { color: #c53030; }
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+}
+.result {
+    display: none; margin-top: 20px; padding: 20px;
+    border-radius: 12px; font-size: 14px; line-height: 1.8;
+}
+.result.success {
+    display: block;
+    background: linear-gradient(135deg, #f0fff4, #c6f6d5);
+    border: 2px solid #48bb78;
+    color: #22543d;
+}
+.result.error {
+    display: block;
+    background: #fff5f5; border: 2px solid #f56565; color: #742a2a;
+}
+.result a {
+    color: #2b6cb0; font-weight: bold;
+    text-decoration: none; word-break: break-all;
+}
+.result a:hover { text-decoration: underline; }
+.timer {
+    font-size: 12px; color: #718096;
+    font-family: 'Courier New', monospace;
+    margin-right: auto;
+}
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🚀 HTML → APK مستقیم</h1>
+        <p>ساخت APK نهایی از فایل HTML در مرورگر شما</p>
+    </header>
+    <div class="content">
+
+        <div class="section-title">۱. فایل HTML را بارگذاری کنید</div>
+        <div class="upload-zone" id="uploadZone">
+            <div class="icon">📄</div>
+            <div class="hint">فایل HTML را اینجا رها کنید یا کلیک کنید</div>
+        </div>
+        <input type="file" id="fileInput" accept=".html,.htm" hidden>
+        <div class="file-info" id="fileInfo"></div>
+
+        <button class="btn btn-secondary" id="pasteToggle">📝 یا HTML را مستقیماً بچسبانید</button>
+        <textarea id="htmlTextarea" placeholder="<!DOCTYPE html>&#10;<html>&#10;...کد HTML خود را اینجا بچسبانید..."></textarea>
+
+        <div class="divider"></div>
+
+        <div class="section-title">۲. تنظیمات اپلیکیشن</div>
+        <div class="grid">
+            <div class="field">
+                <label>نام اپلیکیشن</label>
+                <input type="text" id="appName" value="MyApp" placeholder="MyApp">
+            </div>
+            <div class="field">
+                <label>Package</label>
+                <input type="text" id="packageName" value="com.example.myapp" placeholder="com.example.myapp">
+            </div>
+            <div class="field">
+                <label>Version</label>
+                <input type="text" id="versionName" value="1.0" placeholder="1.0">
+            </div>
+            <div class="field">
+                <label>جهت صفحه</label>
+                <select id="orientation">
+                    <option value="portrait">عمودی</option>
+                    <option value="landscape">افقی</option>
+                    <option value="auto">خودکار</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section-title">۳. اتصال به GitHub (برای build رایگان)</div>
+        <div class="note">
+            این ابزار از <strong>GitHub Actions</strong> برای ساخت APK استفاده می‌کند (کاملاً رایگان).
+            <br>
+            🔗 <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=HTML-to-APK" target="_blank">ساخت توکن GitHub (کلیک کنید)</a>
+            <br>
+            فقط دو Scope لازم است: <code>repo</code> و <code>workflow</code>
+        </div>
+        <div class="grid">
+            <div class="field">
+                <label>GitHub Token</label>
+                <input type="password" id="githubToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+            </div>
+            <div class="field">
+                <label>نام ریپو (در حساب شما)</label>
+                <input type="text" id="repoName" placeholder="myapp-apk">
+            </div>
+        </div>
+
+        <button class="btn btn-primary" id="buildBtn">
+            ⚡ ساخت APK (۲-۵ دقیقه)
+        </button>
+
+        <div class="progress" id="progress"></div>
+        <div class="result" id="result"></div>
+    </div>
+</div>
+
+<script>
+const API = 'https://api.github.com';
+let htmlContent = '';
+let originalFileName = 'index.html';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ============ INIT ============
+(function init() {
+    const savedToken = localStorage.getItem('gh_token');
+    if (savedToken) $('githubToken').value = savedToken;
+
+    try {
+        const s = JSON.parse(localStorage.getItem('app_settings') || '{}');
+        if (s.appName) $('appName').value = s.appName;
+        if (s.packageName) $('packageName').value = s.packageName;
+        if (s.versionName) $('versionName').value = s.versionName;
+    } catch (e) {}
+
+    updateRepoName();
+
+    $('uploadZone').addEventListener('click', () => $('fileInput').click());
+    $('uploadZone').addEventListener('dragover', e => {
+        e.preventDefault();
+        $('uploadZone').classList.add('dragover');
+    });
+    $('uploadZone').addEventListener('dragleave', () =>
+        $('uploadZone').classList.remove('dragover'));
+    $('uploadZone').addEventListener('drop', e => {
+        e.preventDefault();
+        $('uploadZone').classList.remove('dragover');
+        const f = e.dataTransfer.files[0];
+        if (f) handleFile(f);
+    });
+    $('fileInput').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (f) handleFile(f);
+    });
+    $('pasteToggle').addEventListener('click', () => {
+        const el = $('htmlTextarea');
+        const show = el.style.display !== 'block';
+        el.style.display = show ? 'block' : 'none';
+        if (show) el.focus();
+    });
+    $('buildBtn').addEventListener('click', buildAPK);
+    $('appName').addEventListener('input', updateRepoName);
+    $('repoName').addEventListener('input', () => {
+        $('repoName').dataset.auto = 'false';
+    });
+})();
+
+function updateRepoName() {
+    if ($('repoName').dataset.auto === 'false') return;
+    const name = $('appName').value || 'MyApp';
+    const repo = name.toLowerCase()
+        .replace(/[^a-z0-9-]/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '') + '-apk';
+    $('repoName').value = repo;
+    $('repoName').dataset.auto = 'true';
+}
+
+function handleFile(file) {
+    if (!/\.(html?|htm)$/i.test(file.name)) {
+        alert('لطفاً فقط فایل HTML بارگذاری کنید');
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        alert('حجم فایل نباید بیشتر از 5 مگابایت باشد');
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+        htmlContent = e.target.result;
+        originalFileName = file.name;
+        $('uploadZone').classList.add('active');
+        $('uploadZone').querySelector('.icon').textContent = '✅';
+        $('uploadZone').querySelector('.hint').textContent = file.name;
+        $('fileInfo').classList.add('active');
+        $('fileInfo').textContent =
+            `✅ "${file.name}" بارگذاری شد (${(file.size / 1024).toFixed(1)} KB)`;
+    };
+    reader.readAsText(file, 'UTF-8');
+}
+
+// ============ PROGRESS UI ============
+const steps = [];
+function setSteps(list) {
+    steps.length = 0;
+    const container = $('progress');
+    container.innerHTML = '';
+    container.classList.add('active');
+    list.forEach((label, i) => {
+        const el = document.createElement('div');
+        el.className = 'progress-step';
+        el.id = `step-${i}`;
+        el.innerHTML = `<div class="icon">${i + 1}</div><div>${label}</div>`;
+        container.appendChild(el);
+        steps.push({ label, el });
+    });
+}
+function step(idx, state, extra = '') {
+    const s = steps[idx];
+    if (!s) return;
+    s.el.className = 'progress-step ' + state;
+    const icons = { running: '⏳', done: '✓', error: '✗' };
+    s.el.querySelector('.icon').textContent = icons[state] || state;
+    s.el.querySelector('div:last-child').innerHTML =
+        s.label + (extra ? ` <span class="timer">${extra}</span>` : '');
+}
+
+// ============ BUILD FLOW ============
+async function buildAPK() {
+    // Validate
+    const token = $('githubToken').value.trim();
+    const pastedHtml = $('htmlTextarea').value.trim();
+    if (!htmlContent && pastedHtml) {
+        htmlContent = pastedHtml;
+        originalFileName = 'index.html';
+    }
+    if (!htmlContent) return alert('لطفاً فایل HTML را بارگذاری کنید یا کد را بچسبانید');
+    if (!token) return alert('لطفاً GitHub Token را وارد کنید');
+
+    const appName = sanitizeAppName($('appName').value);
+    const packageName = sanitizePackage($('packageName').value);
+    const versionName = $('versionName').value.trim() || '1.0';
+    const orientation = $('orientation').value;
+    const repoName = ($('repoName').value || sanitizeRepoName(appName) + '-apk')
+        .trim().toLowerCase();
+
+    $('packageName').value = packageName;
+    localStorage.setItem('gh_token', token);
+    localStorage.setItem('app_settings', JSON.stringify({ appName, packageName, versionName }));
+
+    $('buildBtn').disabled = true;
+    $('buildBtn').textContent = '⏳ در حال ساخت...';
+    $('result').className = 'result';
+    $('result').innerHTML = '';
+
+    setSteps([
+        'بررسی توکن GitHub',
+        'آماده‌سازی مخزن (Repository)',
+        'آپلود فایل‌های پروژه',
+        'راه‌اندازی فرآیند Build',
+        'ساخت APK در GitHub Actions',
+        'دانلود APK نهایی'
+    ]);
+
+    try {
+        // Step 0: Verify token
+        step(0, 'running');
+        const user = await verifyToken(token);
+        step(0, 'done', `@${user.login}`);
+
+        // Step 1: Ensure repo
+        step(1, 'running');
+        const { branch } = await ensureRepo(token, user.login, repoName);
+        step(1, 'done', `${user.login}/${repoName}`);
+
+        // Step 2: Push files
+        step(2, 'running');
+        const files = generateProjectFiles(
+            htmlContent, appName, packageName, versionName, orientation
+        );
+        await pushFiles(token, user.login, repoName, branch, files);
+        step(2, 'done', `${files.length} فایل`);
+
+        // Step 3: Trigger workflow
+        step(3, 'running');
+        await triggerWorkflow(token, user.login, repoName, branch);
+        step(3, 'done');
+
+        // Step 4: Wait for build
+        step(4, 'running');
+        const startTime = Date.now();
+        const timerId = setInterval(() => {
+            const elapsed = Math.round((Date.now() - startTime) / 1000);
+            const min = Math.floor(elapsed / 60);
+            const sec = elapsed % 60;
+            step(4, 'running', `${min}:${String(sec).padStart(2, '0')}`);
+        }, 1000);
+        let run;
+        try {
+            run = await waitForBuild(token, user.login, repoName);
+        } finally {
+            clearInterval(timerId);
+        }
+        if (run.conclusion !== 'success') {
+            step(4, 'error', run.conclusion);
+            throw new Error(
+                `Build ناموفق بود: ${run.conclusion}\n` +
+                `مشاهده جزئیات: ${run.html_url}`
+            );
+        }
+        const buildTime = Math.round((Date.now() - startTime) / 1000);
+        step(4, 'done', `${buildTime}s`);
+
+        // Step 5: Download APK
+        step(5, 'running');
+        let apkBlob;
+        try {
+            apkBlob = await downloadAPK(token, user.login, repoName, run.id);
+        } catch (e) {
+            // Fallback: direct link
+            step(5, 'error', 'دانلود خودکار ناموفق');
+            showSuccess(
+                `✅ APK ساخته شد اما دانلود خودکار ممکن نشد.\n\n` +
+                `📥 برای دانلود دستی به این لینک بروید:\n` +
+                `<a href="${run.html_url}" target="_blank">${run.html_url}</a>\n\n` +
+                `پایین صفحه، بخش <strong>Artifacts</strong> → <code>app-debug</code>`
+            );
+            return;
+        }
+        step(5, 'done');
+
+        // Trigger download
+        triggerDownload(apkBlob, `${appName}.apk`);
+        showSuccess(
+            `🎉 <strong>APK با موفقیت ساخته و دانلود شد!</strong>\n\n` +
+            `📦 نام فایل: <code>${appName}.apk</code>\n` +
+            `⏱ زمان ساخت: ${buildTime} ثانیه\n` +
+            `🔗 <a href="${run.html_url}" target="_blank">مشاهده در GitHub</a>\n\n` +
+            `💡 APK در پوشه Downloads مرورگر شما ذخیره شد.`
+        );
+
+    } catch (e) {
+        console.error(e);
+        showError(e.message || 'خطای نامشخص');
+    } finally {
+        $('buildBtn').disabled = false;
+        $('buildBtn').textContent = '⚡ ساخت APK (۲-۵ دقیقه)';
+    }
+}
+
+// ============ GITHUB API ============
+async function ghFetch(token, path, opts = {}) {
+    const res = await fetch(`${API}${path}`, {
+        ...opts,
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+            ...(opts.headers || {})
+        }
+    });
+    return res;
+}
+
+async function verifyToken(token) {
+    const res = await ghFetch(token, '/user');
+    if (!res.ok) throw new Error('توکن نامعتبر است یا منقضی شده');
+    const scopes = res.headers.get('x-oauth-scopes') || '';
+    if (scopes && !scopes.includes('repo')) {
+        throw new Error('توکن نیاز به scope "repo" دارد');
+    }
+    return res.json();
+}
+
+async function ensureRepo(token, user, repoName) {
+    // Check if exists
+    let res = await ghFetch(token, `/repos/${user}/${repoName}`);
+    if (res.status === 404) {
+        // Create new
+        res = await ghFetch(token, `/user/repos`, {
+            method: 'POST',
+            body: JSON.stringify({
+                name: repoName,
+                private: false,
+                auto_init: true,
+                description: 'HTML to APK - Auto generated'
+            })
+        });
+        if (!res.ok) {
+            const err = await res.text();
+            throw new Error(`ساخت ریپو ناموفق: ${res.status} ${err}`);
+        }
+        await sleep(2500);
+    } else if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`بررسی ریپو ناموفق: ${res.status} ${err}`);
+    }
+
+    // Get default branch
+    res = await ghFetch(token, `/repos/${user}/${repoName}`);
+    const info = await res.json();
+    return { branch: info.default_branch || 'main' };
+}
+
+async function pushFiles(token, user, repoName, branch, files) {
+    // Get parent commit (if exists)
+    let parentSha = null;
+    const refRes = await ghFetch(token,
+        `/repos/${user}/${repoName}/git/ref/heads/${branch}`);
+    if (refRes.ok) {
+        const data = await refRes.json();
+        parentSha = data.object.sha;
+    }
+
+    // Build tree with inline content
+    const tree = files.map(f => ({
+        path: f.path,
+        mode: '100644',
+        type: 'blob',
+        content: f.content
+    }));
+
+    // Create tree
+    let res = await ghFetch(token, `/repos/${user}/${repoName}/git/trees`, {
+        method: 'POST',
+        body: JSON.stringify({ tree })
+    });
+    if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`ساخت tree ناموفق: ${res.status} ${err}`);
+    }
+    const treeData = await res.json();
+
+    // Create commit
+    const commitBody = {
+        message: 'Build APK from HTML (auto-generated)',
+        tree: treeData.sha
+    };
+    if (parentSha) commitBody.parents = [parentSha];
+
+    res = await ghFetch(token, `/repos/${user}/${repoName}/git/commits`, {
+        method: 'POST',
+        body: JSON.stringify(commitBody)
+    });
+    if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`ساخت commit ناموفق: ${res.status} ${err}`);
+    }
+    const commitData = await res.json();
+
+    // Update or create ref
+    if (parentSha) {
+        res = await ghFetch(token,
+            `/repos/${user}/${repoName}/git/refs/heads/${branch}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ sha: commitData.sha, force: true })
+            });
+    } else {
+        res = await ghFetch(token, `/repos/${user}/${repoName}/git/refs`, {
+            method: 'POST',
+            body: JSON.stringify({
+                ref: `refs/heads/${branch}`,
+                sha: commitData.sha
+            })
+        });
+    }
+    if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`آپدیت ref ناموفق: ${res.status} ${err}`);
+    }
+}
+
+async function triggerWorkflow(token, user, repoName, branch) {
+    for (let i = 0; i < 12; i++) {
+        const res = await ghFetch(token,
+            `/repos/${user}/${repoName}/actions/workflows/build.yml/dispatches`, {
+                method: 'POST',
+                body: JSON.stringify({ ref: branch })
+            });
+        if (res.ok) return;
+        if (res.status === 404 && i < 11) {
+            await sleep(3000);
+            continue;
+        }
+        const err = await res.text();
+        throw new Error(`اجرای workflow ناموفق: ${res.status} ${err}`);
+    }
+    throw new Error('workflow اجرا نشد (تایم اوت)');
+}
+
+async function waitForBuild(token, user, repoName) {
+    const maxWait = 12 * 60 * 1000; // 12 minutes
+    const start = Date.now();
+    let lastRunId = null;
+
+    while (Date.now() - start < maxWait) {
+        await sleep(5000);
+        const res = await ghFetch(token,
+            `/repos/${user}/${repoName}/actions/runs?event=workflow_dispatch&per_page=1`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (!data.workflow_runs || !data.workflow_runs.length) continue;
+        const run = data.workflow_runs[0];
+        lastRunId = run.id;
+        if (run.status === 'completed') return run;
+    }
+    throw new Error('زمان build به پایان رسید (12 دقیقه)');
+}
+
+async function downloadAPK(token, user, repoName, runId) {
+    // Get artifacts
+    const res = await ghFetch(token,
+        `/repos/${user}/${repoName}/actions/runs/${runId}/artifacts`);
+    if (!res.ok) throw new Error('دریافت artifacts ناموفق');
+    const data = await res.json();
+    if (!data.artifacts || !data.artifacts.length) {
+        throw new Error('هیچ artifact یافت نشد');
+    }
+    const artifact = data.artifacts[0];
+
+    // Download zip
+    const dlRes = await fetch(
+        `${API}/repos/${user}/${repoName}/actions/artifacts/${artifact.id}/zip`,
+        { headers: { 'Authorization': `Bearer ${token}` } }
+    );
+    if (!dlRes.ok) throw new Error('دانلود artifact ناموفق');
+    const zipBlob = await dlRes.blob();
+
+    // Extract APK
+    const zip = await JSZip.loadAsync(zipBlob);
+    const apkName = Object.keys(zip.files).find(f => f.endsWith('.apk'));
+    if (!apkName) throw new Error('فایل APK در artifact یافت نشد');
+    return zip.file(apkName).async('blob');
+}
+
+function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// ============ UTILITIES ============
+function sanitizePackage(pkg) {
+    pkg = pkg.toLowerCase().trim().replace(/[^a-z0-9._]/g, '');
+    if (!pkg.includes('.')) pkg = 'com.example.' + (pkg || 'app');
+    return pkg.split('.').map(s => {
+        if (!s) return 'app';
+        return /^[0-9]/.test(s) ? 'a' + s : s;
+    }).join('.') || 'com.example.app';
+}
+
+function sanitizeAppName(name) {
+    return (name.trim() || 'MyApp').replace(/\s+/g, '_');
+}
+
+function sanitizeRepoName(name) {
+    return (name || 'myapp').toLowerCase()
+        .replace(/[^a-z0-9-]/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '') || 'myapp';
+}
+
+function escapeXml(s) {
+    return s.replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// ============ PROJECT FILE GENERATOR ============
+function generateProjectFiles(html, appName, packageName, versionName, orientation) {
+    const pkgPath = packageName.replace(/\./g, '/');
+    const escapedApp = escapeXml(appName.replace(/_/g, ' '));
+    const orientationAttr = orientation === 'auto'
+        ? '' : `\n            android:screenOrientation="${orientation}"`;
+
+    const workflowYaml = `name: Build APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Gradle 8.2
+        run: |
+          curl -sL https://services.gradle.org/distributions/gradle-8.2-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d \$HOME
+          echo "\$HOME/gradle-8.2/bin" >> \$GITHUB_PATH
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+`;
+
+    return [
+        // Gradle config
+        {
+            path: '.gitignore',
+            content: `*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+`
+        },
+        {
+            path: 'build.gradle',
+            content: `// Top-level build file
+plugins {
+    id 'com.android.application' version '8.1.0' apply false
+}
+`
+        },
+        {
+            path: 'settings.gradle',
+            content: `pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "${appName}"
+include ':app'
+`
+        },
+        {
+            path: 'gradle.properties',
+            content: `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+`
+        },
+        {
+            path: 'app/build.gradle',
+            content: `plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace '${packageName}'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "${packageName}"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "${versionName}"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.webkit:webkit:1.10.0'
+}
+`
+        },
+        {
+            path: 'app/proguard-rules.pro',
+            content: `-keepclassmembers class * extends android.webkit.WebViewClient {
+    public void *(android.webkit.WebView, java.lang.String, android.graphics.Bitmap);
+    public boolean *(android.webkit.WebView, java.lang.String);
+}
+`
+        },
+        {
+            path: 'app/src/main/AndroidManifest.xml',
+            content: `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="true"
+        android:hardwareAccelerated="true"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/AppTheme">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"${orientationAttr}
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode|smallestScreenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
+`
+        },
+        {
+            path: `app/src/main/java/${pkgPath}/MainActivity.java`,
+            content: `package ${packageName};
+
+import android.annotation.SuppressLint;
+import android.os.Bundle;
+import android.view.KeyEvent;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+
+    private WebView webView;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        webView = findViewById(R.id.webView);
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return false;
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient());
+
+        webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && webView != null && webView.canGoBack()) {
+            webView.goBack();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) webView.destroy();
+        super.onDestroy();
+    }
+}
+`
+        },
+        {
+            path: 'app/src/main/res/layout/activity_main.xml',
+            content: `<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF">
+
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+</FrameLayout>
+`
+        },
+        {
+            path: 'app/src/main/res/values/strings.xml',
+            content: `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">${escapedApp}</string>
+</resources>
+`
+        },
+        {
+            path: 'app/src/main/res/values/colors.xml',
+            content: `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#667EEA</color>
+    <color name="primary_dark">#5568D3</color>
+    <color name="accent">#764BA2</color>
+</resources>
+`
+        },
+        {
+            path: 'app/src/main/res/values/themes.xml',
+            content: `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryDark">@color/primary_dark</item>
+        <item name="colorAccent">@color/accent</item>
+    </style>
+</resources>
+`
+        },
+        {
+            path: 'app/src/main/res/drawable/ic_launcher.xml',
+            content: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#667EEA" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M34,38 L34,70 L74,70 L74,38 Z" />
+    <path android:fillColor="#667EEA" android:pathData="M40,46 L48,46 L48,54 L40,54 Z M52,46 L60,46 L60,54 L52,54 Z M64,46 L72,46 L72,54 L64,54 Z M40,58 L48,58 L48,66 L40,66 Z M52,58 L60,58 L60,66 L52,66 Z" />
+</vector>
+`
+        },
+        {
+            path: 'app/src/main/assets/index.html',
+            content: html
+        },
+        {
+            path: '.github/workflows/build.yml',
+            content: workflowYaml
+        }
+    ];
+}
+
+// ============ UI FEEDBACK ============
+function showSuccess(message) {
+    const el = $('result');
+    el.className = 'result success';
+    el.innerHTML = message;
+}
+
+function showError(message) {
+    const el = $('result');
+    el.className = 'result error';
+    el.innerHTML = `❌ <strong>خطا:</strong><br>${message.replace(/\n/g, '<br>')}`;
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>
+</body>
+</html>
